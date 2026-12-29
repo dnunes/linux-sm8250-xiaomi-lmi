@@ -60,11 +60,11 @@
 		device_type = "memory";
 		/*
 		 * The copydown shim hands Linux this DTB, not the bootloader's, so nothing fills in the real
-		 * RAM size. The 8 GB layout described regions that do not exist on 6 GB units and hung the
-		 * kernel before any output. Conservative test layout: only regions present on every variant.
+		 * RAM size: describe the 6 GB variant (8 GB units have 0x1 0x00000000 in the last region).
 		 */
 		reg = <0x0 0x80000000 0x0 0x3bb00000>,
-		      <0x0 0xc0000000 0x0 0xc0000000>;
+		      <0x0 0xc0000000 0x0 0xc0000000>,
+		      <0x1 0x80000000 0x0 0x80000000>;
 	};
 
 	battery: battery {
@@ -431,11 +431,13 @@
 	};
 
 	/*
-	 * Readable but not writable from EL1 on this unit (MIUI V14.0.1.0 firmware): a write anywhere in
-	 * ~0xa2080000-0xa2400000 hangs the CPU without output (bisected with on-screen probes). Margin: 4 MB.
+	 * One 4 KB page that is readable but not writable from EL1 on this unit (MIUI V14.0.1.0
+	 * firmware). Writes hang the CPU with no output. The protection is applied after ABL loads the
+	 * boot image and stays active under Linux. Bounds were measured page by page via /dev/mem:
+	 * 0xa21ff000 and 0xa2201000 are writable.
 	 */
-	write_protected_memory: memory@a2000000 {
-		reg = <0x0 0xa2000000 0x0 0x00400000>;
+	write_protected_memory: memory@a2200000 {
+		reg = <0x0 0xa2200000 0x0 0x00001000>;
 		no-map;
 	};
 
