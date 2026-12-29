@@ -34,7 +34,7 @@
 			reg = <0x0 0x9c000000 0x0 0x02300000>;
 			width = <1080>;
 			height = <2400>;
-			stride = <4352>;
+			stride = <4320>;
 			format = "a8r8g8b8";
 			status = "okay";
 		};
@@ -58,9 +58,13 @@
 
 	memory@80000000 {
 		device_type = "memory";
+		/*
+		 * The copydown shim hands Linux this DTB, not the bootloader's, so nothing fills in the real
+		 * RAM size. The 8 GB layout described regions that do not exist on 6 GB units and hung the
+		 * kernel before any output. Conservative test layout: only regions present on every variant.
+		 */
 		reg = <0x0 0x80000000 0x0 0x3bb00000>,
-		      <0x0 0xc0000000 0x0 0xc0000000>,
-		      <0x1 0x80000000 0x1 0x00000000>;
+		      <0x0 0xc0000000 0x0 0xc0000000>;
 	};
 
 	battery: battery {
@@ -424,6 +428,15 @@
 		pmsg-size = <0x00200000>;
 		ecc-size = <0x0>;
 		max-reason = <3>;
+	};
+
+	/*
+	 * Readable but not writable from EL1 on this unit (MIUI V14.0.1.0 firmware): a write anywhere in
+	 * ~0xa2080000-0xa2400000 hangs the CPU without output (bisected with on-screen probes). Margin: 4 MB.
+	 */
+	write_protected_memory: memory@a2000000 {
+		reg = <0x0 0xa2000000 0x0 0x00400000>;
+		no-map;
 	};
 
 	disp_rdump_memory: memory@b0400000 {
